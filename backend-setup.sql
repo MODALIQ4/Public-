@@ -1,0 +1,10 @@
+create table public.study_progress (user_id uuid primary key references auth.users(id) on delete cascade, snapshot jsonb not null default '{}'::jsonb, updated_at timestamptz not null default now(), check (jsonb_typeof(snapshot)='object' and octet_length(snapshot::text)<1000000));
+alter table public.study_progress enable row level security;
+revoke all on public.study_progress from anon;
+grant select,insert,update,delete on public.study_progress to authenticated;
+create policy own_progress on public.study_progress for all to authenticated using ((select auth.uid())=user_id) with check ((select auth.uid())=user_id);
+create table public.memberships (user_id uuid primary key references auth.users(id) on delete cascade, tier text not null default 'free' check(tier in ('free','premium')), updated_at timestamptz not null default now());
+alter table public.memberships enable row level security;
+revoke all on public.memberships from anon,authenticated;
+grant select on public.memberships to authenticated;
+create policy own_membership on public.memberships for select to authenticated using ((select auth.uid())=user_id);
